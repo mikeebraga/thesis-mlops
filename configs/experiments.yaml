@@ -1,0 +1,49 @@
+# Sweep definition for robust_rf.run
+# Each entry under `scenarios` becomes one MLflow run (averaged over `repeats`).
+
+experiment_name: robust-rf-contamination
+
+data:
+  source: synthetic   # synthetic | qtlmas
+  path: null          # required if source: qtlmas (points at QTLMAS_training_2012.txt dir)
+  n_samples: 1200
+  n_features: 30
+  noise: 0.1
+  val_fraction: 0.2
+  random_state: 42
+
+repeats: 10           # B in the original script
+mtry_fraction: 0.1667 # p/3 * 0.5, as in the original script -> max_features fraction
+
+scenarios:
+  - name: baseline_mse_mean
+    criterion: squared_error
+    aggregation_method: mean
+    weighting: none
+    contamination: {type: none}
+
+  - name: rlm_weighted_mse_mean
+    criterion: squared_error
+    aggregation_method: mean
+    weighting: rlm
+    contamination: {type: shift, pct: 0.05, shift: 7}
+
+  - name: rlm_weighted_mse_median
+    criterion: squared_error
+    aggregation_method: median
+    weighting: rlm
+    contamination: {type: shift, pct: 0.05, shift: 7}
+
+  # Requires the custom sklearn fork (criterion="huber"). Uncomment once it's installed --
+  # vanilla scikit-learn rejects "huber" as an invalid criterion value outright.
+  # - name: rlm_weighted_huber_median
+  #   criterion: huber
+  #   aggregation_method: median
+  #   weighting: rlm
+  #   contamination: {type: shift, pct: 0.05, shift: 7}
+
+  - name: rlm_weighted_mse_mean_variance_inflated
+    criterion: squared_error
+    aggregation_method: mean
+    weighting: rlm
+    contamination: {type: variance, pct: 0.05, variance_factor: 0.01}
